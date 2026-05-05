@@ -1,0 +1,1498 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Control de Stock — Fábrica</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0f0f;
+    --surface: #1a1a1a;
+    --surface2: #222;
+    --border: #2e2e2e;
+    --accent: #e8c547;
+    --accent2: #c4a030;
+    --text: #f0f0f0;
+    --muted: #888;
+    --danger: #e05252;
+    --success: #52c48a;
+    --warning: #e09052;
+    --info: #5290e0;
+    --violet: #9b72e0;
+    --green-soft: #1a2e22;
+    --yellow-soft: #2a2510;
+    --red-soft: #2a1010;
+    --blue-soft: #101a2a;
+    --orange-soft: #2a1c0a;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    min-height: 100vh;
+  }
+
+  /* TOP BAR */
+  .topbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 56px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .logo span { color: var(--text); }
+
+  .topbar-right { display: flex; align-items: center; gap: 12px; }
+
+  .badge-mode {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-weight: 500;
+    letter-spacing: 0.5px;
+  }
+  .badge-view { background: #1e2a1e; color: var(--success); border: 1px solid #2a4030; }
+  .badge-edit { background: #2a2210; color: var(--accent); border: 1px solid #4a3a10; }
+
+  .btn {
+    padding: 7px 16px;
+    border-radius: 6px;
+    border: none;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    transition: all 0.15s;
+    font-family: 'Inter', sans-serif;
+  }
+  .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+  .btn-ghost:hover { color: var(--text); border-color: #555; }
+  .btn-accent { background: var(--accent); color: #000; }
+  .btn-accent:hover { background: var(--accent2); }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-danger:hover { opacity: 0.85; }
+  .btn-success { background: var(--success); color: #000; }
+  .btn-success:hover { opacity: 0.85; }
+  .btn-sm { padding: 4px 10px; font-size: 12px; }
+
+  /* LAYOUT */
+  .layout { display: flex; height: calc(100vh - 56px); }
+
+  /* SIDEBAR */
+  .sidebar {
+    width: 220px;
+    min-width: 220px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    padding: 16px 0;
+  }
+
+  .sidebar-section {
+    padding: 6px 16px 4px;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-top: 8px;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 16px;
+    cursor: pointer;
+    color: var(--muted);
+    transition: all 0.12s;
+    border-left: 3px solid transparent;
+    font-size: 13px;
+  }
+  .nav-item:hover { color: var(--text); background: rgba(255,255,255,0.04); }
+  .nav-item.active { color: var(--accent); border-left-color: var(--accent); background: rgba(232,197,71,0.06); }
+  .nav-item .icon { font-size: 16px; width: 20px; text-align: center; }
+
+  /* MAIN */
+  .main { flex: 1; overflow-y: auto; padding: 24px; }
+
+  .page-header {
+    margin-bottom: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+  }
+  .page-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--text);
+  }
+  .page-sub { color: var(--muted); font-size: 13px; margin-top: 2px; }
+
+  /* LEGEND */
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 20px;
+    padding: 12px 16px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+  .legend-item {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 12px; color: var(--muted);
+  }
+  .dot { width: 10px; height: 10px; border-radius: 50%; }
+
+  /* TABLE */
+  .table-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+  .table-header-bar {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface2);
+  }
+  .table-title {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  table { width: 100%; border-collapse: collapse; }
+  thead { position: sticky; top: 0; z-index: 2; }
+  th {
+    background: #1e1e1e;
+    padding: 10px 12px;
+    text-align: left;
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  td {
+    padding: 9px 12px;
+    border-bottom: 1px solid #1f1f1f;
+    vertical-align: middle;
+    font-size: 13px;
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+
+  /* STATUS BADGES */
+  .status {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .s-verde    { background: var(--green-soft);  color: var(--success); border: 1px solid #2a4a35; }
+  .s-amarillo { background: var(--yellow-soft); color: var(--accent);  border: 1px solid #4a3e1a; }
+  .s-rojo     { background: var(--red-soft);    color: var(--danger);  border: 1px solid #4a2020; }
+  .s-azul     { background: var(--blue-soft);   color: var(--info);    border: 1px solid #1a3050; }
+  .s-naranja  { background: var(--orange-soft); color: var(--warning); border: 1px solid #4a2e10; }
+  .s-violeta  { background: #1e1428; color: var(--violet); border: 1px solid #3a2060; }
+  .s-celeste  { background: #0a1e2a; color: #60c8e0; border: 1px solid #1a4050; }
+  .s-sin     { background: #1a1a1a; color: var(--muted); border: 1px solid var(--border); }
+
+  /* DROPDOWN SELECT */
+  select {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 5px 8px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-family: 'Inter', sans-serif;
+    cursor: pointer;
+    outline: none;
+    min-width: 160px;
+  }
+  select:focus { border-color: var(--accent); }
+  select:disabled { opacity: 0.5; cursor: default; }
+
+  input[type="text"], input[type="number"], input[type="date"], textarea {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-family: 'Inter', sans-serif;
+    outline: none;
+    width: 100%;
+  }
+  input:focus, textarea:focus { border-color: var(--accent); }
+  input:disabled, textarea:disabled { opacity: 0.5; }
+
+  /* STOCK CARDS */
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px,1fr)); gap: 12px; margin-bottom: 20px; }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    transition: border-color 0.15s;
+  }
+  .card:hover { border-color: #444; }
+  .card-label { font-size: 11px; color: var(--muted); font-family: 'DM Mono', monospace; margin-bottom: 4px; }
+  .card-value { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800; color: var(--accent); }
+  .card-desc { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+  /* MODAL */
+  .overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+  }
+  .overlay.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 28px;
+    width: 480px;
+    max-width: 95vw;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  .modal-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 18px;
+    font-weight: 800;
+    margin-bottom: 20px;
+    color: var(--accent);
+  }
+  .form-row { margin-bottom: 14px; }
+  .form-label { font-size: 11px; color: var(--muted); margin-bottom: 5px; display: block; font-family: 'DM Mono', monospace; text-transform: uppercase; }
+  .form-row-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+
+  /* ALERT */
+  .alert {
+    padding: 10px 14px;
+    border-radius: 6px;
+    font-size: 13px;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .alert-info { background: var(--blue-soft); color: var(--info); border: 1px solid #1a3050; }
+  .alert-warn { background: var(--yellow-soft); color: var(--accent); border: 1px solid #4a3e1a; }
+  .alert-danger { background: var(--red-soft); color: var(--danger); border: 1px solid #4a2020; }
+
+  /* SEARCH */
+  .search-bar { position: relative; margin-bottom: 16px; }
+  .search-bar input { padding-left: 34px; }
+  .search-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 15px; }
+
+  /* TABS */
+  .tabs { display: flex; gap: 4px; margin-bottom: 20px; border-bottom: 1px solid var(--border); }
+  .tab {
+    padding: 8px 16px;
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--muted);
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    transition: all 0.15s;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  /* TELAS TABLE */
+  .tela-chip {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    background: #252525;
+    border: 1px solid var(--border);
+    font-family: 'DM Mono', monospace;
+  }
+
+  /* EMPTY STATE */
+  .empty {
+    text-align: center;
+    padding: 48px;
+    color: var(--muted);
+  }
+  .empty .icon { font-size: 36px; margin-bottom: 12px; }
+
+  /* LOCKED OVERLAY */
+  .locked-indicator {
+    font-size: 11px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 18px;
+    font-size: 13px;
+    z-index: 500;
+    display: none;
+    animation: slideUp 0.2s ease;
+    gap: 8px;
+    align-items: center;
+  }
+  .toast.show { display: flex; }
+  @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+  /* RESPONSIVE */
+  @media (max-width: 768px) {
+    .sidebar { display: none; }
+    .main { padding: 16px; }
+  }
+
+  .qty-display {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+  }
+  .qty-low { color: var(--danger); }
+  .qty-ok { color: var(--success); }
+
+  .actions-cell { display: flex; gap: 6px; }
+
+  hr.section-sep {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 16px 0;
+  }
+
+  .pedido-tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    background: #252525;
+    padding: 2px 8px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+
+  /* ===== REPORTE EJECUTIVO ===== */
+  .report-page {
+    max-width: 860px;
+    margin: 0 auto;
+    font-family: 'Inter', sans-serif;
+    color: #1a1a1a;
+  }
+  .rpt-header {
+    border-bottom: 2px solid #1a1a1a;
+    padding-bottom: 18px;
+    margin-bottom: 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+  }
+  .rpt-header h1 { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; color: #1a1a1a; }
+  .rpt-header p { font-size: 13px; color: #666; margin-top: 3px; }
+  .rpt-header-right { text-align: right; }
+  .rpt-fecha { font-size: 13px; color: #666; }
+  .rpt-cls { display:inline-block; margin-top:5px; font-size:11px; font-weight:500; letter-spacing:0.8px; text-transform:uppercase; padding:3px 10px; background:#f0f0f0; border:1px solid #ccc; border-radius:4px; color:#555; }
+
+  .rpt-kpi-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:22px; }
+  .rpt-kpi { background:#f7f7f5; border-radius:8px; padding:14px 16px; }
+  .rpt-kpi-label { font-size:10px; color:#888; text-transform:uppercase; letter-spacing:0.6px; margin-bottom:4px; }
+  .rpt-kpi-val { font-family:'Syne',sans-serif; font-size:28px; font-weight:800; line-height:1; color:#1a1a1a; }
+  .rpt-kpi-val.ok { color:#1D9E75; }
+  .rpt-kpi-val.warn { color:#BA7517; }
+  .rpt-kpi-val.danger { color:#A32D2D; }
+  .rpt-kpi-sub { font-size:11px; color:#888; margin-top:4px; }
+
+  .rpt-section { margin-bottom:20px; }
+  .rpt-section-title { font-size:10px; font-weight:500; text-transform:uppercase; letter-spacing:0.8px; color:#888; padding-bottom:7px; border-bottom:1px solid #e0e0e0; margin-bottom:12px; }
+
+  .rpt-row-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .rpt-card { background:#fff; border:1px solid #e0e0e0; border-radius:10px; padding:14px 16px; }
+  .rpt-card-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+  .rpt-card-name { font-size:14px; font-weight:600; color:#1a1a1a; }
+
+  .rpt-badge { font-size:11px; padding:2px 9px; border-radius:20px; font-weight:500; }
+  .rpt-badge-ok { background:#E1F5EE; color:#0F6E56; }
+  .rpt-badge-warn { background:#FFF3DC; color:#854F0B; }
+  .rpt-badge-danger { background:#FEE8E8; color:#A32D2D; }
+  .rpt-badge-info { background:#E6F1FB; color:#185FA5; }
+
+  .rpt-item-list { list-style:none; }
+  .rpt-item-list li { display:flex; justify-content:space-between; align-items:center; padding:5px 0; border-bottom:1px solid #f0f0f0; font-size:12px; gap:8px; }
+  .rpt-item-list li:last-child { border-bottom:none; }
+  .rpt-item-desc { color:#555; flex:1; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+  .rpt-item-val { font-weight:600; font-size:11px; white-space:nowrap; }
+
+  .rpt-progress-row { margin-bottom:8px; }
+  .rpt-progress-label { display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px; color:#333; }
+  .rpt-progress-label span:last-child { color:#888; }
+  .rpt-bar-bg { height:6px; background:#f0f0f0; border-radius:3px; overflow:hidden; }
+  .rpt-bar-fill { height:100%; border-radius:3px; }
+  .rpt-bar-green { background:#1D9E75; }
+  .rpt-bar-amber { background:#BA7517; }
+  .rpt-bar-blue { background:#185FA5; }
+
+  .rpt-alerta { background:#FFF3DC; border:1px solid #FAC775; border-radius:6px; padding:10px 14px; font-size:12px; color:#633806; display:flex; gap:8px; align-items:flex-start; margin-bottom:8px; }
+  .rpt-alerta-danger { background:#FEE8E8; border-color:#F7C1C1; color:#501313; }
+  .rpt-alerta-icon { flex-shrink:0; }
+
+  .rpt-esp-grid { display:grid; grid-template-columns:1fr 1fr; gap:4px; }
+  .rpt-esp-item { font-size:11px; display:flex; justify-content:space-between; padding:4px 0; border-bottom:1px solid #f4f4f4; }
+  .rpt-esp-item:last-child { border-bottom:none; }
+  .rpt-esp-val { font-weight:600; }
+  .rpt-esp-val.low { color:#A32D2D; }
+
+  .rpt-chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .rpt-chip { font-size:11px; padding:3px 10px; background:#f0f0f0; border:1px solid #ddd; border-radius:20px; color:#555; }
+  .rpt-chip.ok { background:#E1F5EE; border-color:#9FE1CB; color:#0F6E56; }
+  .rpt-chip.warn { background:#FFF3DC; border-color:#FAC775; color:#854F0B; }
+  .rpt-chip.danger { background:#FEE8E8; border-color:#F7C1C1; color:#A32D2D; }
+
+  .rpt-footer { margin-top:24px; padding-top:12px; border-top:1px solid #e0e0e0; display:flex; justify-content:space-between; font-size:11px; color:#999; }
+
+  .rpt-dot { display:inline-block; width:7px; height:7px; border-radius:50%; margin-right:5px; vertical-align:middle; }
+  .rpt-dot-ok { background:#1D9E75; }
+  .rpt-dot-warn { background:#BA7517; }
+  .rpt-dot-blue { background:#185FA5; }
+
+  .btn-report { background: #e8c547; color: #000; border:none; padding:7px 14px; border-radius:6px; cursor:pointer; font-size:12px; font-weight:600; font-family:'Inter',sans-serif; }
+  .btn-report:hover { background:#c4a030; }
+
+  @media print {
+    .topbar, .sidebar, .rpt-actions { display:none !important; }
+    .layout { display:block; }
+    .main { padding: 0; overflow:visible; }
+    body { background: #fff; }
+    .report-page { color: #1a1a1a; }
+  }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="logo">📦 <span>FÁBRICA</span> · Control de Stock</div>
+  <div class="topbar-right">
+    <span class="badge-mode" id="modeBadge">👁 SOLO LECTURA</span>
+    <button class="btn btn-ghost" id="loginBtn" onclick="openLogin()">🔐 Editar</button>
+    <button class="btn btn-danger btn-sm" id="logoutBtn" onclick="logout()" style="display:none">Cerrar sesión</button>
+  </div>
+</div>
+
+<div class="layout">
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-section">SECCIONES</div>
+    <div class="nav-item active" onclick="showSection('muebles')" id="nav-muebles">
+      <span class="icon">🪑</span> Muebles
+    </div>
+    <div class="nav-item" onclick="showSection('sillones')" id="nav-sillones">
+      <span class="icon">🛋️</span> Sillones
+    </div>
+    <div class="nav-item" onclick="showSection('sillas')" id="nav-sillas">
+      <span class="icon">🪑</span> Sillas / Lijado
+    </div>
+    <div class="nav-item" onclick="showSection('espumas')" id="nav-espumas">
+      <span class="icon">🧽</span> Stock Espumas
+    </div>
+    <div class="nav-item" onclick="showSection('telas')" id="nav-telas">
+      <span class="icon">🎨</span> Stock Telas
+    </div>
+    <div class="nav-item" onclick="showSection('tapizar')" id="nav-tapizar">
+      <span class="icon">🏭</span> Listos p/Tapizar
+    </div>
+    <div class="nav-item" onclick="showSection('sillones-tela')" id="nav-sillones-tela">
+      <span class="icon">📐</span> Tela por Sillón
+    </div>
+    <div class="sidebar-section" style="margin-top:16px">REPORTES</div>
+    <div class="nav-item" onclick="showSection('reporte')" id="nav-reporte">
+      <span class="icon">📋</span> Reporte Ejecutivo
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main" id="mainContent">
+    <!-- Sections injected by JS -->
+  </div>
+</div>
+
+<!-- LOGIN MODAL -->
+<div class="overlay" id="loginOverlay">
+  <div class="modal" style="width:360px">
+    <div class="modal-title">🔐 Acceso de Editor</div>
+    <div class="form-row">
+      <label class="form-label">Contraseña</label>
+      <input type="password" id="pwInput" placeholder="Ingresá la contraseña..." onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <div id="loginError" class="alert alert-danger" style="display:none">❌ Contraseña incorrecta</div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeOverlay('loginOverlay')">Cancelar</button>
+      <button class="btn btn-accent" onclick="doLogin()">Ingresar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD ROW MODAL - GENERIC -->
+<div class="overlay" id="addRowOverlay">
+  <div class="modal">
+    <div class="modal-title" id="addRowTitle">Agregar ítem</div>
+    <div id="addRowForm"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeOverlay('addRowOverlay')">Cancelar</button>
+      <button class="btn btn-accent" onclick="saveNewRow()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">
+  <span id="toastMsg">✅ Guardado</span>
+</div>
+
+<script>
+// ==================== CONFIG ====================
+const EDITOR_PASSWORD = "fabrica2024"; // Cambiar si querés
+let isEditor = false;
+let currentSection = 'muebles';
+let addRowContext = null;
+
+// ==================== STATUS ENUMS ====================
+const STATUS_MUEBLE = ['—', 'LISTO PARA LUSTRAR', 'LUSTRANDO', 'ULTIMA MANO', 'TERMINADO', 'EN PROCESO', 'FALTA ARMAR', 'CON OBSERVACIONES'];
+const STATUS_SILLON = ['—', 'TERMINADO', 'SEMITERMINADO', 'TAPIZANDO', 'PARA TAPIZAR', 'FALTA CORTAR/COSER', 'CORTADO', 'CORTAR'];
+const STATUS_LIJADO = ['—', 'LIJADO', 'SIN EMPEZAR', 'LISTO', 'FALTANTE', 'EN PROCESO'];
+const STATUS_TELA_COMP = ['1', '2', '3', '-'];
+const STATUS_STOCK_SIMPLE = ['—', 'STOCK', 'HACER', 'SIN STOCK', 'PEDIR', 'DEBERÍA HABER'];
+const COLORES_ESTADO = { 'TERMINADO':'verde','LISTO PARA LUSTRAR':'azul','LUSTRANDO':'amarillo','ULTIMA MANO':'amarillo','EN PROCESO':'amarillo','FALTA ARMAR':'naranja','CON OBSERVACIONES':'azul','SEMITERMINADO':'naranja','TAPIZANDO':'amarillo','PARA TAPIZAR':'azul','FALTA CORTAR/COSER':'rojo','CORTADO':'verde','CORTAR':'amarillo','LIJADO':'azul','SIN EMPEZAR':'sin','LISTO':'verde','FALTANTE':'rojo','HACER':'naranja','PEDIR':'rojo','STOCK':'verde','SIN STOCK':'rojo','DEBERÍA HABER':'amarillo','—':'sin' };
+
+// ==================== INITIAL DATA ====================
+const INITIAL_DATA = {
+  muebles: [
+    { id:1, pedido:'s',    qty:1,  desc:'Lustrar mesa de 2x1 a negro', estado:'LISTO PARA LUSTRAR', notas:'' },
+    { id:2, pedido:'291',  qty:1,  desc:'Lustrar cómoda de justo negra', estado:'ULTIMA MANO', notas:'PARA EL 6/5' },
+    { id:3, pedido:'291',  qty:1,  desc:'Sacar herrajes y tapar, lustrar de negro Z1 sin herraje', estado:'ULTIMA MANO', notas:'PARA EL 6/5' },
+    { id:4, pedido:'s',    qty:1,  desc:'Base lola de 150x80 negra', estado:'ULTIMA MANO', notas:'' },
+    { id:5, pedido:'s',    qty:2,  desc:'Dresuar princesa negro', estado:'LUSTRANDO', notas:'' },
+    { id:6, pedido:'s',    qty:1,  desc:'Dresuar princesa blanco', estado:'LISTO PARA LUSTRAR', notas:'' },
+    { id:7, pedido:'293',  qty:1,  desc:'Cama para colchón 160x190 cuerpo negro, 4 cajones blancos y respaldo Didesi', estado:'LISTO PARA LUSTRAR', notas:'' },
+    { id:8, pedido:'s',    qty:22, desc:'Irregulares blancas', estado:'LUSTRANDO', notas:'' },
+    { id:9, pedido:'s',    qty:22, desc:'Irregulares paraíso natural', estado:'LISTO PARA LUSTRAR', notas:'' },
+    { id:10, pedido:'2860',qty:1,  desc:'Lustrar frentes cajones y franja respaldo cama en petiribi', estado:'LISTO PARA LUSTRAR', notas:'PARA EL 9/5' },
+    { id:11, pedido:'2860',qty:1,  desc:'Lustrar tapa mesitas de luz M5B 35cm en petiribi', estado:'LISTO PARA LUSTRAR', notas:'PARA EL 9/5' },
+    { id:12, pedido:'2857',qty:1,  desc:'Lustrar frentes cajones cama 1 plaza en petiribi', estado:'LISTO PARA LUSTRAR', notas:'PARA EL 9/5' },
+    { id:13, pedido:'293', qty:1,  desc:'Lustrar roperito 1mt (cuerpo negro, frentes blancos)', estado:'LISTO PARA LUSTRAR', notas:'' },
+    { id:14, pedido:'293', qty:1,  desc:'Lustrar modular (cuerpo negro, frentes blancos)', estado:'LISTO PARA LUSTRAR', notas:'' },
+    { id:15, pedido:'2795',qty:1,  desc:'Cómoda G3b blanca tapa paraíso 120x80x45 con 6 cajones', estado:'LISTO PARA LUSTRAR', notas:'' },
+    { id:16, pedido:'2795',qty:2,  desc:'Mesas de luz M5b blancas con tapa paraíso', estado:'LISTO PARA LUSTRAR', notas:'' },
+  ],
+  sillones: [
+    { id:1, pedido:'2865', qty:2, desc:'Decorativos cuadrados en rush arena', estado:'CORTAR', tela:'CORTAR', alm:'—', est:'LISTO', notas:'PARA EL 5/5' },
+    { id:2, pedido:'1937', qty:1, desc:'Rinconero 240x210 tapizado en smart graphite pata recta alta metálica', estado:'TAPIZANDO', tela:'CORTADO', alm:'CORTADO', est:'LISTO', notas:'PATAS DE LOLA' },
+    { id:3, pedido:'local2275', qty:1, desc:'Respaldo capitone zem onix de 160', estado:'PARA TAPIZAR', tela:'CORTAR', alm:'—', est:'LISTO', notas:'' },
+    { id:4, pedido:'3667', qty:1, desc:'Esquinero 2x1.6x90 patas naturales, 2 almohadones asiento y 2 respaldo, puf exterior', estado:'FALTA CORTAR/COSER', tela:'CORTADO', alm:'CORTADO', est:'LISTO', notas:'PARA EL 9/5' },
+    { id:5, pedido:'3665', qty:1, desc:'Sofá italiano 150 patas cedro magna blue según foto', estado:'FALTA CORTAR/COSER', tela:'CORTAR', alm:'CORTAR', est:'LISTO', notas:'PARA EL 9/5' },
+    { id:6, pedido:'local 2275', qty:1, desc:'Italiano 180 patas naturales zem sand', estado:'FALTA CORTAR/COSER', tela:'CORTADO', alm:'CORTADO', est:'LISTO', notas:'' },
+  ],
+  lijado: [
+    { id:1, pedido:'STOCK', qty:3, desc:'Sillones nido con patas naturales', art:'S3', proceso:'LIJADO', estado:'LISTO', notas:'' },
+    { id:2, pedido:'STOCK', qty:3, desc:'Banquetas Fiorella naturales', art:'C7', proceso:'LIJADO', estado:'LISTO', notas:'' },
+    { id:3, pedido:'local 2275', qty:4, desc:'Vestidas naturales', art:'A30', proceso:'LIJADO', estado:'LISTO', notas:'' },
+    { id:4, pedido:'STOCK', qty:8, desc:'Elena negras', art:'A40', proceso:'LIJADO', estado:'LISTO', notas:'' },
+    { id:5, pedido:'308', qty:6, desc:'Vestidas, patas roble (según muestra)', art:'A30', proceso:'LIJADO', estado:'LISTO', notas:'' },
+    { id:6, pedido:'2865', qty:6, desc:'Martina respaldo madera petiribi', art:'A32', proceso:'LIJADO', estado:'LISTO', notas:'PARA EL 5/5' },
+    { id:7, pedido:'2865', qty:2, desc:'Bancos de 45 en petiribi', art:'C5', proceso:'LIJADO', estado:'LISTO', notas:'PARA EL 5/5' },
+    { id:8, pedido:'3653', qty:4, desc:'Banquetas art C1 lustre petiribi', art:'C1', proceso:'LIJADO', estado:'SIN EMPEZAR', notas:'PARA EL 7/5' },
+    { id:9, pedido:'4386', qty:4, desc:'Martina naturales', art:'A32', proceso:'LIJADO', estado:'SIN EMPEZAR', notas:'PARA EL 11/5' },
+    { id:10, pedido:'4388', qty:6, desc:'Martina naturales', art:'A32', proceso:'SIN EMPEZAR', estado:'SIN EMPEZAR', notas:'PARA EL 12/5' },
+    { id:11, pedido:'3673', qty:6, desc:'Sillas Oslo RM lustre cedro según muestra', art:'A31', proceso:'SIN EMPEZAR', estado:'SIN EMPEZAR', notas:'PARA EL 8/5' },
+    { id:12, pedido:'1934', qty:4, desc:'Sillas Oslo cedro respaldo tapizado', art:'A31B', proceso:'SIN EMPEZAR', estado:'SIN EMPEZAR', notas:'' },
+    { id:13, pedido:'3661', qty:6, desc:'Sillas Elena naturales Doon Rojo', art:'A40', proceso:'SIN EMPEZAR', estado:'SIN EMPEZAR', notas:'' },
+    { id:14, pedido:'STOCK', qty:4, desc:'Vanesa faja naturales', art:'A9', proceso:'SIN EMPEZAR', estado:'SIN EMPEZAR', notas:'' },
+    { id:15, pedido:'3665', qty:4, desc:'Frida cedro', art:'A29', proceso:'SIN EMPEZAR', estado:'SIN EMPEZAR', notas:'' },
+    { id:16, pedido:'STOCK', qty:18, desc:'Fiorellas naturales', art:'A23', proceso:'SIN EMPEZAR', estado:'SIN EMPEZAR', notas:'' },
+    { id:17, pedido:'STOCK', qty:11, desc:'Martina palito', art:'A32', proceso:'SIN EMPEZAR', estado:'SIN EMPEZAR', notas:'' },
+  ],
+  espumas: [
+    { id:1, desc:'PLACA ASIENTO', cant:'28', molde:'MOLDE 3 (x84)', minimo:'-', notas:'' },
+    { id:2, desc:'BOLSONES DE COPO', cant:'6', molde:'-', minimo:'-', notas:'' },
+    { id:3, desc:'BOLSONES DE VELLON', cant:'10', molde:'-', minimo:'-', notas:'' },
+    { id:4, desc:'ROLLOS DE GUATA', cant:'6', molde:'-', minimo:'-', notas:'' },
+    { id:5, desc:'ASIENTOS COMUNES', cant:'46', molde:'MOLDE 1', minimo:'200', notas:'' },
+    { id:6, desc:'ASIENTOS DE LAURA', cant:'75', molde:'MOLDE 2', minimo:'100', notas:'' },
+    { id:7, desc:'ASIENTOS 2018', cant:'36', molde:'MOLDE 3', minimo:'100', notas:'' },
+    { id:8, desc:'ASIENTOS APOYABRAZOS', cant:'93', molde:'MOLDE 6', minimo:'100', notas:'' },
+    { id:9, desc:'ASIENTOS ELENA', cant:'69', molde:'MOLDE 7', minimo:'100', notas:'' },
+    { id:10, desc:'ASIENTOS VESTIDAS', cant:'54', molde:'MOLDE 12', minimo:'100', notas:'' },
+    { id:11, desc:'ASIENTO DE 2018 RESP TAP', cant:'65', molde:'MOLDE 14', minimo:'100', notas:'' },
+    { id:12, desc:'ASIENTO DE BALY', cant:'68', molde:'MOLDE 15', minimo:'30', notas:'' },
+    { id:13, desc:'ASIENTO 2009', cant:'51', molde:'MOLDE 16', minimo:'100', notas:'' },
+    { id:14, desc:'ASIENTO VESTIDA CON APOYABRAZOS', cant:'18', molde:'MOLDE 17', minimo:'20', notas:'' },
+    { id:15, desc:'ASIENTO VERONA', cant:'-', molde:'MOLDE 18', minimo:'30', notas:'PEDIR' },
+    { id:16, desc:'RESPALDO MARTINA', cant:'66', molde:'MOLDE 8', minimo:'100', notas:'' },
+    { id:17, desc:'RESPALDO FIORELLA', cant:'62', molde:'MOLDE 4', minimo:'200', notas:'' },
+    { id:18, desc:'RESPALDO LAURA', cant:'48', molde:'MOLDE 9', minimo:'100', notas:'' },
+    { id:19, desc:'RESPALDO VESTIDA', cant:'29', molde:'MOLDE 13', minimo:'100', notas:'' },
+    { id:20, desc:'CAJAS DE FILM CHIQUITO', cant:'7', molde:'-', minimo:'-', notas:'' },
+    { id:21, desc:'ROLLOS DE FRISELINA GRUESA', cant:'3', molde:'-', minimo:'-', notas:'' },
+    { id:22, desc:'ROLLOS DE FRISELINA FINA', cant:'12', molde:'-', minimo:'-', notas:'' },
+    { id:23, desc:'CARRITOS DE DIVAN DE 2MTS', cant:'4', molde:'-', minimo:'-', notas:'' },
+    { id:24, desc:'SISTEMAS DE SILLON CAMA', cant:'1', molde:'-', minimo:'-', notas:'' },
+  ],
+  telas: [
+    { id:1, tela:'ABRIL', color:'LACRE', cerrados:'1', abiertos:'1', notas:'' },
+    { id:2, tela:'ABRIL', color:'NEGRO', cerrados:'1', abiertos:'1', notas:'' },
+    { id:3, tela:'ABRIL', color:'GRIS OSCURO', cerrados:'1', abiertos:'1', notas:'' },
+    { id:4, tela:'ABRIL', color:'CARMIN', cerrados:'2', abiertos:'1', notas:'' },
+    { id:5, tela:'ABRIL', color:'CHOCO', cerrados:'-', abiertos:'1', notas:'HAY POCO' },
+    { id:6, tela:'ABRIL', color:'ARENA', cerrados:'-', abiertos:'1', notas:'' },
+    { id:7, tela:'AGOSTINA', color:'23', cerrados:'1', abiertos:'1', notas:'' },
+    { id:8, tela:'AGOSTINA', color:'14', cerrados:'1', abiertos:'-', notas:'' },
+    { id:9, tela:'AMAZONAS', color:'NATURAL', cerrados:'-', abiertos:'1', notas:'NO SE CONSIGUE — FALTA MUESTRARIO' },
+    { id:10, tela:'AMAZONAS', color:'GRAFITO', cerrados:'-', abiertos:'-', notas:'NO SE CONSIGUE — FALTA MUESTRARIO' },
+    { id:11, tela:'ANTIDESGARRO', color:'GRIS CLARO', cerrados:'-', abiertos:'1', notas:'' },
+    { id:12, tela:'ANTIDESGARRO', color:'GRIS MEDIO', cerrados:'1', abiertos:'1', notas:'' },
+    { id:13, tela:'ANTIDESGARRO', color:'GRIS OSCURO', cerrados:'3', abiertos:'1', notas:'' },
+    { id:14, tela:'ANTIDESGARRO', color:'NARANJA', cerrados:'1', abiertos:'1', notas:'' },
+    { id:15, tela:'ANTIDESGARRO', color:'BEIGE', cerrados:'1', abiertos:'1', notas:'' },
+    { id:16, tela:'PANA DON', color:'NAVY', cerrados:'-', abiertos:'2', notas:'' },
+    { id:17, tela:'PANA DON', color:'GRIS OSCURO', cerrados:'-', abiertos:'2', notas:'' },
+    { id:18, tela:'PANA DON', color:'NATURAL', cerrados:'-', abiertos:'-', notas:'HAY 4,5 MTS' },
+    { id:19, tela:'PANA DON', color:'NEGRO', cerrados:'-', abiertos:'1', notas:'' },
+    { id:20, tela:'PANA OSLO', color:'01-NATURAL', cerrados:'-', abiertos:'1', notas:'' },
+    { id:21, tela:'PANA OSLO', color:'43-BLUE', cerrados:'1', abiertos:'-', notas:'' },
+    { id:22, tela:'PANA OSLO', color:'04-MUSTANG', cerrados:'1', abiertos:'1', notas:'' },
+    { id:23, tela:'RUSH', color:'NATURAL', cerrados:'1', abiertos:'1', notas:'' },
+    { id:24, tela:'RUSH', color:'ARENA', cerrados:'-', abiertos:'1', notas:'' },
+    { id:25, tela:'RUSH', color:'MADERA', cerrados:'1', abiertos:'-', notas:'' },
+    { id:26, tela:'RUSH', color:'ACQUA', cerrados:'1', abiertos:'1', notas:'' },
+    { id:27, tela:'RUSH', color:'BLUE', cerrados:'1', abiertos:'1', notas:'' },
+    { id:28, tela:'SMART', color:'BEIGE', cerrados:'-', abiertos:'1', notas:'' },
+    { id:29, tela:'SMART', color:'VISON', cerrados:'1', abiertos:'1', notas:'' },
+    { id:30, tela:'SMART', color:'STEEL', cerrados:'-', abiertos:'2', notas:'' },
+    { id:31, tela:'SMART', color:'STONE', cerrados:'1', abiertos:'1', notas:'' },
+    { id:32, tela:'SMART', color:'32-OLIVE', cerrados:'2', abiertos:'-', notas:'' },
+    { id:33, tela:'SMART', color:'IVORY', cerrados:'1', abiertos:'1', notas:'' },
+    { id:34, tela:'SMART', color:'GRAFITO', cerrados:'-', abiertos:'2', notas:'' },
+    { id:35, tela:'SMART', color:'INDIGO', cerrados:'1', abiertos:'1', notas:'' },
+    { id:36, tela:'TALAMPAYA', color:'BEIGE', cerrados:'-', abiertos:'1', notas:'' },
+    { id:37, tela:'TALAMPAYA', color:'BORDO', cerrados:'-', abiertos:'1', notas:'' },
+    { id:38, tela:'TALAMPAYA', color:'NEGRO', cerrados:'-', abiertos:'2', notas:'' },
+    { id:39, tela:'TALAMPAYA', color:'BLANCO', cerrados:'1', abiertos:'1', notas:'' },
+    { id:40, tela:'TALAMPAYA', color:'CHOCO', cerrados:'-', abiertos:'-', notas:'NO HAY' },
+    { id:41, tela:'ZEM', color:'STONE', cerrados:'-', abiertos:'1', notas:'' },
+    { id:42, tela:'ZEM', color:'GREY', cerrados:'-', abiertos:'1', notas:'' },
+    { id:43, tela:'ZEM', color:'BEIGE', cerrados:'1', abiertos:'1', notas:'' },
+    { id:44, tela:'ZEM', color:'ONIX', cerrados:'1', abiertos:'1', notas:'' },
+    { id:45, tela:'ZEM', color:'SAND', cerrados:'1', abiertos:'1', notas:'' },
+    { id:46, tela:'OASIS', color:'14', cerrados:'1', abiertos:'1', notas:'' },
+    { id:47, tela:'OASIS', color:'4', cerrados:'1', abiertos:'-', notas:'' },
+    { id:48, tela:'OASIS', color:'3', cerrados:'-', abiertos:'-', notas:'' },
+  ],
+  tapizar: [
+    { id:1, proveedor:'VELAZQUEZ', qty:14, desc:'2009 PALITO NATURALES', codigo:'A1', estado:'STOCK', notas:'No se van a reponer' },
+    { id:2, proveedor:'VELAZQUEZ', qty:6, desc:'2009 PALITO CHOCO', codigo:'A1', estado:'STOCK', notas:'No se van a reponer' },
+    { id:3, proveedor:'VELAZQUEZ', qty:4, desc:'2009 PALITO NEGRAS', codigo:'A1', estado:'STOCK', notas:'No se van a reponer' },
+    { id:4, proveedor:'VELAZQUEZ', qty:2, desc:'VANESA FAJA NATURALES', codigo:'A9', estado:'HACER', notas:'Debería haber 6 (faltan 4)' },
+    { id:5, proveedor:'VELAZQUEZ', qty:2, desc:'VANESA FAJA NATURALES CON APOYABRAZOS', codigo:'A9', estado:'STOCK', notas:'Debería haber 2' },
+    { id:6, proveedor:'VELAZQUEZ', qty:3, desc:'1 METRO NEGROS', codigo:'C5B', estado:'STOCK', notas:'Debería haber 2' },
+    { id:7, proveedor:'VELAZQUEZ', qty:2, desc:'1 METRO SIENA', codigo:'C5B', estado:'STOCK', notas:'Debería haber 2' },
+    { id:8, proveedor:'VELAZQUEZ', qty:5, desc:'1 METRO NATURALES', codigo:'C5B', estado:'STOCK', notas:'Debería haber 4' },
+    { id:9, proveedor:'VELAZQUEZ', qty:4, desc:'45 NEGRO', codigo:'C5', estado:'STOCK', notas:'Debería haber 2' },
+    { id:10, proveedor:'VELAZQUEZ', qty:1, desc:'45 NATURALES', codigo:'C5', estado:'HACER', notas:'Debería haber 4 (faltan 3)' },
+    { id:11, proveedor:'CYN', qty:15, desc:'2009 PALITO NATURALES', codigo:'A1', estado:'STOCK', notas:'' },
+    { id:12, proveedor:'CYN', qty:14, desc:'2009 PALITO NEGRAS', codigo:'A1', estado:'STOCK', notas:'' },
+    { id:13, proveedor:'CYN', qty:18, desc:'2009 RESPALDO TAPIZADO NATURALES', codigo:'A1', estado:'STOCK', notas:'' },
+    { id:14, proveedor:'CYN', qty:3, desc:'2009 RESPALDO TAPIZADO NEGRAS', codigo:'A4', estado:'STOCK', notas:'Hacer 15 más' },
+    { id:15, proveedor:'DIDESI', qty:17, desc:'DIDESI PALITO NATURALES', codigo:'A2', estado:'STOCK', notas:'' },
+    { id:16, proveedor:'DIDESI', qty:12, desc:'DIDESI PALITO NEGRAS', codigo:'A2', estado:'STOCK', notas:'' },
+    { id:17, proveedor:'DIDESI', qty:6, desc:'BANQUETAS DIDESI NATURALES', codigo:'C3', estado:'STOCK', notas:'Debería haber 6' },
+  ],
+  sillonesTela: [
+    { id:1, sillon:'MORA 200', tela:'13,00 MTS' },
+    { id:2, sillon:'DALY 210', tela:'12,00 MTS' },
+    { id:3, sillon:'RECTO DE 200 X 85', tela:'12,00 MTS' },
+    { id:4, sillon:'ESQUINERO 200 X 155', tela:'15,00 MTS' },
+    { id:5, sillon:'RECTO DE 200 X 90', tela:'13,00 MTS' },
+    { id:6, sillon:'ESQUINERO 200 X 160', tela:'16,00 MTS' },
+    { id:7, sillon:'ESQUINERO 180 X 90', tela:'12,00 MTS' },
+    { id:8, sillon:'ESQUINERO 180 X 90 X 160', tela:'15,00 MTS' },
+    { id:9, sillon:'ESQUINERO 180 X 85', tela:'12,00 MTS' },
+    { id:10, sillon:'ESQUINERO 180 X 85 X 155', tela:'14,00 MTS' },
+    { id:11, sillon:'LOLA 210', tela:'—' },
+    { id:12, sillon:'ITALIANO 160', tela:'11,00 MTS' },
+    { id:13, sillon:'NORDICO', tela:'10,00 MTS' },
+    { id:14, sillon:'NORDICO DE 1 CUERPO', tela:'7,00 MTS' },
+    { id:15, sillon:'NORDICO DE 1 CUERPO APOYA 7CM', tela:'5,00 MTS' },
+    { id:16, sillon:'DIVAN', tela:'15,00 MTS' },
+    { id:17, sillon:'RECTO DE 1 CUERPO', tela:'7,00 MTS' },
+    { id:18, sillon:'RECTO 150', tela:'10,00 MTS' },
+    { id:19, sillon:'RECTO 150 RESP ENGOMADO', tela:'9,00 MTS' },
+    { id:20, sillon:'RINCONERO', tela:'24,00 MTS' },
+    { id:21, sillon:'BERGER', tela:'9,00 MTS' },
+    { id:22, sillon:'RESPALDO JJ DE 150', tela:'1,70 MTS' },
+    { id:23, sillon:'RESPALDO VAINILLA', tela:'3,50 MTS' },
+    { id:24, sillon:'MATERA', tela:'2,00 MTS' },
+    { id:25, sillon:'CANASTOS', tela:'3,00 MTS' },
+    { id:26, sillon:'MATERAS CON BRAZO', tela:'4,50 MTS' },
+    { id:27, sillon:'PUFF CUADRADOS', tela:'1,80 MTS' },
+    { id:28, sillon:'PUFF REDONDO', tela:'1,00 MTS' },
+    { id:29, sillon:'PIE DE CAMA', tela:'1,00 MTS' },
+    { id:30, sillon:'DECORATIVOS RECTANGULARES', tela:'0,50 MTS' },
+    { id:31, sillon:'DECORATIVOS CUADRADOS', tela:'0,50 MTS' },
+  ]
+};
+
+// ==================== STORAGE ====================
+let DATA = {};
+
+function loadData() {
+  try {
+    const saved = localStorage.getItem('fabrica_stock_v2');
+    DATA = saved ? JSON.parse(saved) : JSON.parse(JSON.stringify(INITIAL_DATA));
+  } catch(e) {
+    DATA = JSON.parse(JSON.stringify(INITIAL_DATA));
+  }
+}
+
+function saveData() {
+  try { localStorage.setItem('fabrica_stock_v2', JSON.stringify(DATA)); } catch(e) {}
+  toast('✅ Cambios guardados');
+}
+
+// ==================== AUTH ====================
+function openLogin() { document.getElementById('loginOverlay').classList.add('open'); document.getElementById('pwInput').focus(); }
+function closeOverlay(id) { document.getElementById(id).classList.remove('open'); }
+function doLogin() {
+  const pw = document.getElementById('pwInput').value;
+  if (pw === EDITOR_PASSWORD) {
+    isEditor = true;
+    document.getElementById('loginOverlay').classList.remove('open');
+    document.getElementById('pwInput').value = '';
+    document.getElementById('loginError').style.display = 'none';
+    document.getElementById('modeBadge').textContent = '✏️ MODO EDITOR';
+    document.getElementById('modeBadge').className = 'badge-mode badge-edit';
+    document.getElementById('loginBtn').style.display = 'none';
+    document.getElementById('logoutBtn').style.display = 'block';
+    renderSection(currentSection);
+    toast('✅ Sesión de editor iniciada');
+  } else {
+    document.getElementById('loginError').style.display = 'flex';
+  }
+}
+function logout() {
+  isEditor = false;
+  document.getElementById('modeBadge').textContent = '👁 SOLO LECTURA';
+  document.getElementById('modeBadge').className = 'badge-mode badge-view';
+  document.getElementById('loginBtn').style.display = 'block';
+  document.getElementById('logoutBtn').style.display = 'none';
+  renderSection(currentSection);
+  toast('👁 Modo solo lectura');
+}
+
+// ==================== NAVIGATION ====================
+function showSection(name) {
+  currentSection = name;
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+  document.getElementById('nav-' + name)?.classList.add('active');
+  renderSection(name);
+}
+
+// ==================== STATUS RENDER ====================
+function statusBadge(val) {
+  if (!val || val === '—') return `<span class="status s-sin">—</span>`;
+  const cls = COLORES_ESTADO[val] ? `s-${COLORES_ESTADO[val]}` : 's-sin';
+  return `<span class="status ${cls}">${val}</span>`;
+}
+
+function statusSelect(val, options, rowId, section, field, extra='') {
+  if (!isEditor) return statusBadge(val);
+  const opts = options.map(o => `<option value="${o}" ${o===val?'selected':''}>${o}</option>`).join('');
+  return `<select onchange="updateField('${section}',${rowId},'${field}',this.value${extra})">${opts}</select>`;
+}
+
+function textInput(val, rowId, section, field, width='120px') {
+  if (!isEditor) return `<span style="color:var(--muted);font-size:12px">${val||'—'}</span>`;
+  return `<input type="text" value="${(val||'').replace(/"/g,'&quot;')}" style="width:${width}" onchange="updateField('${section}',${rowId},'${field}',this.value)">`;
+}
+
+function numberInput(val, rowId, section, field) {
+  if (!isEditor) return `<span class="qty-display">${val}</span>`;
+  return `<input type="number" value="${val}" style="width:60px" min="0" onchange="updateField('${section}',${rowId},'${field}',this.value)">`;
+}
+
+// ==================== DATA UPDATE ====================
+function updateField(section, id, field, value) {
+  const arr = DATA[section];
+  const row = arr.find(r => r.id === id);
+  if (row) { row[field] = value; saveData(); }
+}
+
+function deleteRow(section, id) {
+  if (!confirm('¿Eliminar este ítem?')) return;
+  DATA[section] = DATA[section].filter(r => r.id !== id);
+  saveData();
+  renderSection(section);
+}
+
+function getNextId(section) {
+  const arr = DATA[section];
+  return arr.length ? Math.max(...arr.map(r=>r.id)) + 1 : 1;
+}
+
+// ==================== ADD ROW ====================
+function openAddRow(section) {
+  addRowContext = section;
+  document.getElementById('addRowOverlay').classList.add('open');
+  let html = '';
+  if (section === 'muebles') {
+    document.getElementById('addRowTitle').textContent = '➕ Agregar Mueble';
+    html = `
+      <div class="form-row-grid">
+        <div class="form-row"><label class="form-label">Pedido</label><input type="text" id="f_pedido" placeholder="Nro o S..."></div>
+        <div class="form-row"><label class="form-label">Cantidad</label><input type="number" id="f_qty" value="1" min="1"></div>
+      </div>
+      <div class="form-row"><label class="form-label">Descripción</label><input type="text" id="f_desc" placeholder="Descripción del ítem..."></div>
+      <div class="form-row"><label class="form-label">Estado</label><select id="f_estado">${STATUS_MUEBLE.map(o=>`<option>${o}</option>`).join('')}</select></div>
+      <div class="form-row"><label class="form-label">Notas</label><input type="text" id="f_notas" placeholder="Observaciones..."></div>
+    `;
+  } else if (section === 'sillones') {
+    document.getElementById('addRowTitle').textContent = '➕ Agregar Sillón';
+    html = `
+      <div class="form-row-grid">
+        <div class="form-row"><label class="form-label">Pedido</label><input type="text" id="f_pedido"></div>
+        <div class="form-row"><label class="form-label">Cantidad</label><input type="number" id="f_qty" value="1" min="1"></div>
+      </div>
+      <div class="form-row"><label class="form-label">Descripción</label><input type="text" id="f_desc"></div>
+      <div class="form-row"><label class="form-label">Estado general</label><select id="f_estado">${STATUS_SILLON.map(o=>`<option>${o}</option>`).join('')}</select></div>
+      <div class="form-row-grid">
+        <div class="form-row"><label class="form-label">Tela</label><select id="f_tela">${STATUS_SILLON.map(o=>`<option>${o}</option>`).join('')}</select></div>
+        <div class="form-row"><label class="form-label">Almohadones</label><select id="f_alm">${STATUS_SILLON.map(o=>`<option>${o}</option>`).join('')}</select></div>
+      </div>
+      <div class="form-row"><label class="form-label">Notas</label><input type="text" id="f_notas"></div>
+    `;
+  } else if (section === 'lijado') {
+    document.getElementById('addRowTitle').textContent = '➕ Agregar ítem Lijado';
+    html = `
+      <div class="form-row-grid">
+        <div class="form-row"><label class="form-label">Pedido</label><input type="text" id="f_pedido"></div>
+        <div class="form-row"><label class="form-label">Cantidad</label><input type="number" id="f_qty" value="1" min="1"></div>
+      </div>
+      <div class="form-row"><label class="form-label">Descripción</label><input type="text" id="f_desc"></div>
+      <div class="form-row-grid">
+        <div class="form-row"><label class="form-label">Artículo</label><input type="text" id="f_art" placeholder="A32, C5..."></div>
+        <div class="form-row"><label class="form-label">Proceso</label><select id="f_proceso">${STATUS_LIJADO.map(o=>`<option>${o}</option>`).join('')}</select></div>
+      </div>
+      <div class="form-row"><label class="form-label">Estado</label><select id="f_estado">${STATUS_LIJADO.map(o=>`<option>${o}</option>`).join('')}</select></div>
+      <div class="form-row"><label class="form-label">Notas</label><input type="text" id="f_notas"></div>
+    `;
+  } else if (section === 'espumas') {
+    document.getElementById('addRowTitle').textContent = '➕ Agregar Espuma / Insumo';
+    html = `
+      <div class="form-row"><label class="form-label">Descripción</label><input type="text" id="f_desc"></div>
+      <div class="form-row-grid">
+        <div class="form-row"><label class="form-label">Cantidad</label><input type="text" id="f_cant" placeholder="0"></div>
+        <div class="form-row"><label class="form-label">Molde</label><input type="text" id="f_molde" placeholder="MOLDE X"></div>
+      </div>
+      <div class="form-row"><label class="form-label">Mínimo</label><input type="text" id="f_minimo" placeholder="100"></div>
+      <div class="form-row"><label class="form-label">Notas</label><input type="text" id="f_notas"></div>
+    `;
+  } else if (section === 'telas') {
+    document.getElementById('addRowTitle').textContent = '➕ Agregar Tela';
+    html = `
+      <div class="form-row-grid">
+        <div class="form-row"><label class="form-label">Nombre tela</label><input type="text" id="f_tela"></div>
+        <div class="form-row"><label class="form-label">Color</label><input type="text" id="f_color"></div>
+      </div>
+      <div class="form-row-grid">
+        <div class="form-row"><label class="form-label">Rollos cerrados</label><input type="text" id="f_cerrados" placeholder="-"></div>
+        <div class="form-row"><label class="form-label">Rollos abiertos</label><input type="text" id="f_abiertos" placeholder="-"></div>
+      </div>
+      <div class="form-row"><label class="form-label">Notas</label><input type="text" id="f_notas"></div>
+    `;
+  } else if (section === 'tapizar') {
+    document.getElementById('addRowTitle').textContent = '➕ Agregar Esqueleto';
+    html = `
+      <div class="form-row-grid">
+        <div class="form-row"><label class="form-label">Proveedor</label><input type="text" id="f_proveedor" placeholder="VELAZQUEZ, CYN..."></div>
+        <div class="form-row"><label class="form-label">Código</label><input type="text" id="f_codigo" placeholder="A1, C5..."></div>
+      </div>
+      <div class="form-row"><label class="form-label">Descripción</label><input type="text" id="f_desc"></div>
+      <div class="form-row-grid">
+        <div class="form-row"><label class="form-label">Cantidad</label><input type="number" id="f_qty" value="1" min="0"></div>
+        <div class="form-row"><label class="form-label">Estado</label><select id="f_estado">${STATUS_STOCK_SIMPLE.map(o=>`<option>${o}</option>`).join('')}</select></div>
+      </div>
+      <div class="form-row"><label class="form-label">Notas</label><input type="text" id="f_notas"></div>
+    `;
+  } else if (section === 'sillonesTela') {
+    document.getElementById('addRowTitle').textContent = '➕ Agregar referencia de tela';
+    html = `
+      <div class="form-row"><label class="form-label">Modelo de Sillón</label><input type="text" id="f_sillon"></div>
+      <div class="form-row"><label class="form-label">Metros de tela</label><input type="text" id="f_tela" placeholder="12,00 MTS"></div>
+    `;
+  }
+  document.getElementById('addRowForm').innerHTML = html;
+}
+
+function saveNewRow() {
+  const s = addRowContext;
+  const g = id => { const el = document.getElementById(id); return el ? el.value : ''; };
+  let row = {};
+  if (s === 'muebles') row = { id: getNextId(s), pedido: g('f_pedido'), qty: parseInt(g('f_qty'))||1, desc: g('f_desc'), estado: g('f_estado'), notas: g('f_notas') };
+  else if (s === 'sillones') row = { id: getNextId(s), pedido: g('f_pedido'), qty: parseInt(g('f_qty'))||1, desc: g('f_desc'), estado: g('f_estado'), tela: g('f_tela'), alm: g('f_alm'), est: '—', notas: g('f_notas') };
+  else if (s === 'lijado') row = { id: getNextId(s), pedido: g('f_pedido'), qty: parseInt(g('f_qty'))||1, desc: g('f_desc'), art: g('f_art'), proceso: g('f_proceso'), estado: g('f_estado'), notas: g('f_notas') };
+  else if (s === 'espumas') row = { id: getNextId(s), desc: g('f_desc'), cant: g('f_cant')||'0', molde: g('f_molde'), minimo: g('f_minimo'), notas: g('f_notas') };
+  else if (s === 'telas') row = { id: getNextId(s), tela: g('f_tela'), color: g('f_color'), cerrados: g('f_cerrados')||'-', abiertos: g('f_abiertos')||'-', notas: g('f_notas') };
+  else if (s === 'tapizar') row = { id: getNextId(s), proveedor: g('f_proveedor'), qty: parseInt(g('f_qty'))||0, desc: g('f_desc'), codigo: g('f_codigo'), estado: g('f_estado'), notas: g('f_notas') };
+  else if (s === 'sillonesTela') row = { id: getNextId(s), sillon: g('f_sillon'), tela: g('f_tela') };
+
+  DATA[s].push(row);
+  saveData();
+  closeOverlay('addRowOverlay');
+  renderSection(s);
+}
+
+// ==================== TOAST ====================
+function toast(msg, dur=2000) {
+  const el = document.getElementById('toast');
+  document.getElementById('toastMsg').textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), dur);
+}
+
+// ==================== SECTIONS ====================
+function renderSection(name) {
+  const main = document.getElementById('mainContent');
+  if (name === 'muebles') main.innerHTML = renderMuebles();
+  else if (name === 'sillones') main.innerHTML = renderSillones();
+  else if (name === 'sillas') main.innerHTML = renderLijado();
+  else if (name === 'espumas') main.innerHTML = renderEspumas();
+  else if (name === 'telas') main.innerHTML = renderTelas();
+  else if (name === 'tapizar') main.innerHTML = renderTapizar();
+  else if (name === 'sillones-tela') main.innerHTML = renderSillonesTela();
+  else if (name === 'reporte') main.innerHTML = renderReporte();
+}
+
+// ==================== MUEBLES ====================
+function renderMuebles() {
+  const rows = DATA.muebles;
+  const addBtn = isEditor ? `<button class="btn btn-accent btn-sm" onclick="openAddRow('muebles')">➕ Agregar</button>` : '';
+  const cols = isEditor ? `<th>ACCIONES</th>` : '';
+
+  const tbody = rows.map(r => {
+    const del = isEditor ? `<td><button class="btn btn-danger btn-sm" onclick="deleteRow('muebles',${r.id})">🗑</button></td>` : '';
+    return `<tr>
+      <td><span class="pedido-tag">${r.pedido||'—'}</span></td>
+      <td>${numberInput(r.qty, r.id, 'muebles', 'qty')}</td>
+      <td style="max-width:300px;white-space:normal">${textInput(r.desc, r.id, 'muebles', 'desc', '100%')}</td>
+      <td>${statusSelect(r.estado, STATUS_MUEBLE, r.id, 'muebles', 'estado')}</td>
+      <td>${textInput(r.notas, r.id, 'muebles', 'notas', '140px')}</td>
+      ${del}
+    </tr>`;
+  }).join('');
+
+  return `
+    <div class="page-header">
+      <div><div class="page-title">🪑 Muebles en Proceso</div><div class="page-sub">Pedidos activos de lustrado y terminación</div></div>
+      ${addBtn}
+    </div>
+    ${renderLegend([{c:'verde',l:'Terminado/Listo'},{c:'amarillo',l:'En proceso'},{c:'azul',l:'Consultar'},{c:'rojo',l:'No se puede hacer'},{c:'naranja',l:'Falta'}])}
+    <div class="table-wrap">
+      <div class="table-header-bar"><span class="table-title">PEDIDOS DE MUEBLES</span><span style="color:var(--muted);font-size:12px">${rows.length} ítems</span></div>
+      <table>
+        <thead><tr><th>PEDIDO</th><th>CANT</th><th>DESCRIPCIÓN</th><th>ESTADO</th><th>NOTAS</th>${cols}</tr></thead>
+        <tbody>${tbody}</tbody>
+      </table>
+    </div>`;
+}
+
+// ==================== SILLONES ====================
+function renderSillones() {
+  const rows = DATA.sillones;
+  const addBtn = isEditor ? `<button class="btn btn-accent btn-sm" onclick="openAddRow('sillones')">➕ Agregar</button>` : '';
+  const cols = isEditor ? `<th>ACCIONES</th>` : '';
+
+  const tbody = rows.map(r => {
+    const del = isEditor ? `<td><button class="btn btn-danger btn-sm" onclick="deleteRow('sillones',${r.id})">🗑</button></td>` : '';
+    return `<tr>
+      <td><span class="pedido-tag">${r.pedido||'—'}</span></td>
+      <td>${numberInput(r.qty, r.id, 'sillones', 'qty')}</td>
+      <td style="max-width:260px;white-space:normal;font-size:12px">${textInput(r.desc, r.id, 'sillones', 'desc', '100%')}</td>
+      <td>${statusSelect(r.estado, STATUS_SILLON, r.id, 'sillones', 'estado')}</td>
+      <td>${statusSelect(r.tela, STATUS_SILLON, r.id, 'sillones', 'tela')}</td>
+      <td>${statusSelect(r.alm, STATUS_SILLON, r.id, 'sillones', 'alm')}</td>
+      <td>${textInput(r.notas, r.id, 'sillones', 'notas', '120px')}</td>
+      ${del}
+    </tr>`;
+  }).join('');
+
+  return `
+    <div class="page-header">
+      <div><div class="page-title">🛋️ Sillones en Proceso</div><div class="page-sub">Estado de fabricación y tapizado</div></div>
+      ${addBtn}
+    </div>
+    ${renderLegend([{c:'verde',l:'Terminado/Cortado'},{c:'amarillo',l:'Tapizando/Cortar'},{c:'azul',l:'Para tapizar'},{c:'rojo',l:'Falta cortar'},{c:'naranja',l:'Semiterminado'}])}
+    <div class="table-wrap">
+      <div class="table-header-bar"><span class="table-title">PEDIDOS SILLONES</span></div>
+      <table>
+        <thead><tr><th>PEDIDO</th><th>CANT</th><th>DESCRIPCIÓN</th><th>ESTADO</th><th>TELA</th><th>ALMOHADONES</th><th>NOTAS</th>${cols}</tr></thead>
+        <tbody>${tbody}</tbody>
+      </table>
+    </div>`;
+}
+
+// ==================== LIJADO ====================
+function renderLijado() {
+  const rows = DATA.lijado;
+  const addBtn = isEditor ? `<button class="btn btn-accent btn-sm" onclick="openAddRow('lijado')">➕ Agregar</button>` : '';
+  const cols = isEditor ? `<th>ACCIONES</th>` : '';
+
+  const tbody = rows.map(r => {
+    const del = isEditor ? `<td><button class="btn btn-danger btn-sm" onclick="deleteRow('lijado',${r.id})">🗑</button></td>` : '';
+    return `<tr>
+      <td><span class="pedido-tag">${r.pedido||'—'}</span></td>
+      <td>${numberInput(r.qty, r.id, 'lijado', 'qty')}</td>
+      <td style="max-width:260px;white-space:normal;font-size:12px">${textInput(r.desc, r.id, 'lijado', 'desc', '100%')}</td>
+      <td><span class="tela-chip">${r.art||'—'}</span></td>
+      <td>${statusSelect(r.proceso, STATUS_LIJADO, r.id, 'lijado', 'proceso')}</td>
+      <td>${statusSelect(r.estado, STATUS_LIJADO, r.id, 'lijado', 'estado')}</td>
+      <td style="font-size:11px;color:var(--muted)">${textInput(r.notas, r.id, 'lijado', 'notas', '120px')}</td>
+      ${del}
+    </tr>`;
+  }).join('');
+
+  return `
+    <div class="page-header">
+      <div><div class="page-title">🪚 Sillas · Lijado</div><div class="page-sub">Estado de proceso de lijado y terminación</div></div>
+      ${addBtn}
+    </div>
+    <div class="table-wrap">
+      <div class="table-header-bar"><span class="table-title">COLA DE LIJADO</span><span style="color:var(--muted);font-size:12px">${rows.length} ítems</span></div>
+      <table>
+        <thead><tr><th>PEDIDO</th><th>CANT</th><th>DESCRIPCIÓN</th><th>ART</th><th>PROCESO</th><th>ESTADO</th><th>NOTAS</th>${cols}</tr></thead>
+        <tbody>${tbody}</tbody>
+      </table>
+    </div>`;
+}
+
+// ==================== ESPUMAS ====================
+function renderEspumas() {
+  const rows = DATA.espumas;
+  const addBtn = isEditor ? `<button class="btn btn-accent btn-sm" onclick="openAddRow('espumas')">➕ Agregar</button>` : '';
+  const cols = isEditor ? `<th>ACCIONES</th>` : '';
+
+  const summary = rows.filter(r=>r.minimo&&r.minimo!=='-'&&!isNaN(parseInt(r.cant))).filter(r=>parseInt(r.cant)<parseInt(r.minimo));
+
+  const tbody = rows.map(r => {
+    const low = r.minimo && r.minimo!=='-' && !isNaN(parseInt(r.cant)) && parseInt(r.cant)<parseInt(r.minimo);
+    const del = isEditor ? `<td><button class="btn btn-danger btn-sm" onclick="deleteRow('espumas',${r.id})">🗑</button></td>` : '';
+    const cantEl = isEditor
+      ? `<input type="text" value="${r.cant}" style="width:60px" onchange="updateField('espumas',${r.id},'cant',this.value)">`
+      : `<span class="${low?'qty-low':'qty-ok'} qty-display">${r.cant}</span>`;
+    return `<tr>
+      <td style="font-size:12px">${r.desc}</td>
+      <td>${cantEl}</td>
+      <td><span class="tela-chip">${r.molde||'—'}</span></td>
+      <td style="color:var(--muted);font-size:12px">${r.minimo||'—'}</td>
+      <td>${low?`<span class="status s-rojo">⚠ BAJO MÍNIMO</span>`:''}</td>
+      <td>${textInput(r.notas, r.id, 'espumas', 'notas', '140px')}</td>
+      ${del}
+    </tr>`;
+  }).join('');
+
+  return `
+    <div class="page-header">
+      <div><div class="page-title">🧽 Stock de Espumas</div><div class="page-sub">Insumos de relleno y materiales</div></div>
+      ${addBtn}
+    </div>
+    ${summary.length ? `<div class="alert alert-danger">⚠️ ${summary.length} ítem(s) por debajo del mínimo: ${summary.map(r=>r.desc).join(', ')}</div>` : ''}
+    <div class="table-wrap">
+      <div class="table-header-bar"><span class="table-title">ESPUMAS E INSUMOS</span></div>
+      <table>
+        <thead><tr><th>DESCRIPCIÓN</th><th>CANT</th><th>MOLDE</th><th>MÍNIMO</th><th>ALERTA</th><th>NOTAS</th>${cols}</tr></thead>
+        <tbody>${tbody}</tbody>
+      </table>
+    </div>`;
+}
+
+// ==================== TELAS ====================
+function renderTelas() {
+  const rows = DATA.telas;
+  const addBtn = isEditor ? `<button class="btn btn-accent btn-sm" onclick="openAddRow('telas')">➕ Agregar</button>` : '';
+  const cols = isEditor ? `<th>ACCIONES</th>` : '';
+
+  const grupos = {};
+  rows.forEach(r => { if(!grupos[r.tela]) grupos[r.tela]=[]; grupos[r.tela].push(r); });
+
+  const tbody = Object.entries(grupos).map(([tela, items]) => {
+    const header = `<tr><td colspan="7" style="background:#1c1c1c;padding:10px 12px;font-family:'DM Mono',monospace;font-size:11px;color:var(--accent);letter-spacing:1px;text-transform:uppercase">${tela}</td></tr>`;
+    const itemRows = items.map(r => {
+      const del = isEditor ? `<td><button class="btn btn-danger btn-sm" onclick="deleteRow('telas',${r.id})">🗑</button></td>` : '';
+      const cerEl = isEditor ? `<input type="text" value="${r.cerrados}" style="width:50px" onchange="updateField('telas',${r.id},'cerrados',this.value)">` : `<span class="qty-display">${r.cerrados}</span>`;
+      const abEl = isEditor ? `<input type="text" value="${r.abiertos}" style="width:50px" onchange="updateField('telas',${r.id},'abiertos',this.value)">` : `<span class="qty-display">${r.abiertos}</span>`;
+      return `<tr>
+        <td style="padding-left:24px;font-size:12px;color:var(--muted)">${r.color}</td>
+        <td>${cerEl}</td>
+        <td>${abEl}</td>
+        <td>${textInput(r.notas, r.id, 'telas', 'notas', '160px')}</td>
+        ${del}
+      </tr>`;
+    }).join('');
+    return header + itemRows;
+  }).join('');
+
+  return `
+    <div class="page-header">
+      <div><div class="page-title">🎨 Stock de Telas</div><div class="page-sub">Rollos por tela y color</div></div>
+      ${addBtn}
+    </div>
+    <div class="table-wrap">
+      <div class="table-header-bar"><span class="table-title">TELAS DISPONIBLES</span><span style="color:var(--muted);font-size:12px">${rows.length} colores</span></div>
+      <table>
+        <thead><tr><th>COLOR</th><th>CERRADOS</th><th>ABIERTOS</th><th>NOTAS</th>${cols}</tr></thead>
+        <tbody>${tbody}</tbody>
+      </table>
+    </div>`;
+}
+
+// ==================== TAPIZAR ====================
+function renderTapizar() {
+  const rows = DATA.tapizar;
+  const addBtn = isEditor ? `<button class="btn btn-accent btn-sm" onclick="openAddRow('tapizar')">➕ Agregar</button>` : '';
+  const cols = isEditor ? `<th>ACCIONES</th>` : '';
+
+  const grupos = {};
+  rows.forEach(r => { if(!grupos[r.proveedor]) grupos[r.proveedor]=[]; grupos[r.proveedor].push(r); });
+
+  const tbody = Object.entries(grupos).map(([prov, items]) => {
+    const header = `<tr><td colspan="7" style="background:#1c1c1c;padding:10px 12px;font-family:'DM Mono',monospace;font-size:11px;color:var(--accent);letter-spacing:1px;text-transform:uppercase">${prov}</td></tr>`;
+    const itemRows = items.map(r => {
+      const del = isEditor ? `<td><button class="btn btn-danger btn-sm" onclick="deleteRow('tapizar',${r.id})">🗑</button></td>` : '';
+      return `<tr>
+        <td><span class="tela-chip">${r.codigo}</span></td>
+        <td style="font-size:12px">${textInput(r.desc, r.id, 'tapizar', 'desc', '200px')}</td>
+        <td>${numberInput(r.qty, r.id, 'tapizar', 'qty')}</td>
+        <td>${statusSelect(r.estado, STATUS_STOCK_SIMPLE, r.id, 'tapizar', 'estado')}</td>
+        <td>${textInput(r.notas, r.id, 'tapizar', 'notas', '160px')}</td>
+        ${del}
+      </tr>`;
+    }).join('');
+    return header + itemRows;
+  }).join('');
+
+  return `
+    <div class="page-header">
+      <div><div class="page-title">🏭 Listos para Tapizar</div><div class="page-sub">Stock de esqueletos por proveedor</div></div>
+      ${addBtn}
+    </div>
+    <div class="table-wrap">
+      <div class="table-header-bar"><span class="table-title">ESQUELETOS</span><span style="color:var(--muted);font-size:12px">${rows.length} ítems</span></div>
+      <table>
+        <thead><tr><th>CÓDIGO</th><th>DESCRIPCIÓN</th><th>CANT</th><th>ESTADO</th><th>NOTAS</th>${cols}</tr></thead>
+        <tbody>${tbody}</tbody>
+      </table>
+    </div>`;
+}
+
+// ==================== SILLONES TELA ====================
+function renderSillonesTela() {
+  const rows = DATA.sillonesTela;
+  const addBtn = isEditor ? `<button class="btn btn-accent btn-sm" onclick="openAddRow('sillonesTela')">➕ Agregar</button>` : '';
+  const cols = isEditor ? `<th>ACCIONES</th>` : '';
+
+  const tbody = rows.map(r => {
+    const del = isEditor ? `<td><button class="btn btn-danger btn-sm" onclick="deleteRow('sillonesTela',${r.id})">🗑</button></td>` : '';
+    return `<tr>
+      <td style="font-size:13px;font-weight:500">${textInput(r.sillon, r.id, 'sillonesTela', 'sillon', '200px')}</td>
+      <td style="font-family:'DM Mono',monospace;color:var(--accent)">${textInput(r.tela, r.id, 'sillonesTela', 'tela', '100px')}</td>
+      ${del}
+    </tr>`;
+  }).join('');
+
+  return `
+    <div class="page-header">
+      <div><div class="page-title">📐 Tela por Modelo de Sillón</div><div class="page-sub">Referencia de metros necesarios</div></div>
+      ${addBtn}
+    </div>
+    <div class="alert alert-info">📋 Esta tabla es solo referencia. No afecta el stock de telas.</div>
+    <div class="table-wrap">
+      <div class="table-header-bar"><span class="table-title">REFERENCIA DE TELA</span></div>
+      <table>
+        <thead><tr><th>MODELO DE SILLÓN</th><th>METROS DE TELA</th>${cols}</tr></thead>
+        <tbody>${tbody}</tbody>
+      </table>
+    </div>`;
+}
+
+// ==================== HELPERS ====================
+function renderLegend(items) {
+  const dots = items.map(i=>`<div class="legend-item"><div class="dot" style="background:${dotColor(i.c)}"></div>${i.l}</div>`).join('');
+  return `<div class="legend">${dots}</div>`;
+}
+function dotColor(c) {
+  const m={verde:'#52c48a',amarillo:'#e8c547',rojo:'#e05252',azul:'#5290e0',naranja:'#e09052',violeta:'#9b72e0',sin:'#555'};
+  return m[c]||'#555';
+}
+
+// ==================== INIT ====================
+
+// ==================== REPORTE EJECUTIVO ====================
+function renderReporte() {
+  const hoy = new Date();
+  const opts = { weekday:'long', year:'numeric', month:'long', day:'numeric' };
+  const fechaStr = hoy.toLocaleDateString('es-AR', opts);
+  const fechaCorta = hoy.toLocaleDateString('es-AR');
+  const fechaCap = fechaStr.charAt(0).toUpperCase() + fechaStr.slice(1);
+
+  // --- KPIs dinámicos desde DATA ---
+  const pedMuebles = DATA.muebles.length;
+  const pedSillones = DATA.sillones.length;
+  const totalPedidos = pedMuebles + pedSillones;
+
+  const mEnProceso = DATA.muebles.filter(r => ['LUSTRANDO','ULTIMA MANO','EN PROCESO','FALTA ARMAR'].includes(r.estado)).length;
+  const sEnProceso = DATA.sillones.filter(r => ['TAPIZANDO','PARA TAPIZAR','FALTA CORTAR/COSER','CORTAR'].includes(r.estado)).length;
+  const lEnProceso = DATA.lijado.filter(r => ['SIN EMPEZAR','LIJADO'].includes(r.proceso)).length;
+  const enProceso = mEnProceso + sEnProceso;
+
+  const mListos = DATA.muebles.filter(r => ['TERMINADO','LISTO PARA LUSTRAR'].includes(r.estado)).length;
+  const sListos = DATA.sillones.filter(r => ['TERMINADO','CORTADO'].includes(r.estado)).length;
+  const listos = mListos + sListos;
+
+  const espAlertas = DATA.espumas.filter(r => r.minimo && r.minimo!=='-' && !isNaN(parseInt(r.cant)) && parseInt(r.cant)<parseInt(r.minimo)).length;
+  const espAlertasLista = DATA.espumas.filter(r => r.minimo && r.minimo!=='-' && !isNaN(parseInt(r.cant)) && parseInt(r.cant)<parseInt(r.minimo));
+
+  // telas sin reposicion
+  const telasSinRep = [...new Set(DATA.telas.filter(r=>r.notas&&r.notas.toUpperCase().includes('NO SE CONSIGUE')).map(r=>r.tela))];
+  const telasPoco = DATA.telas.filter(r=>r.notas&&(r.notas.toUpperCase().includes('HAY POCO')||r.notas.toUpperCase().includes('HAY 1')||r.notas.toUpperCase().includes('NO HAY')));
+
+  // sillones urgentes (para el X/5)
+  const sillonesUrgentes = DATA.sillones.filter(r=>r.notas&&r.notas.includes('/5'));
+  const muebleUrgentes = DATA.muebles.filter(r=>r.notas&&r.notas.includes('/5'));
+
+  // Lijado stats
+  const lijListos = DATA.lijado.filter(r=>r.estado==='LISTO').reduce((a,r)=>a+(parseInt(r.qty)||0),0);
+  const lijPend = DATA.lijado.filter(r=>r.estado==='SIN EMPEZAR').reduce((a,r)=>a+(parseInt(r.qty)||0),0);
+  const lijTotal = lijListos + lijPend;
+  const lijListosPct = lijTotal>0 ? Math.round(lijListos/lijTotal*100) : 0;
+  const lijPendPct = 100 - lijListosPct;
+
+  // Muebles stats
+  const mListosPct = Math.round(mListos/Math.max(pedMuebles,1)*100);
+  const mProcPct = Math.round(mEnProceso/Math.max(pedMuebles,1)*100);
+  const mOtroPct = 100 - mListosPct - mProcPct;
+
+  // Esqueletos top
+  const esquVelTop = DATA.tapizar.filter(r=>r.proveedor==='VELAZQUEZ').sort((a,b)=>b.qty-a.qty).slice(0,5);
+  const esquCynTop = DATA.tapizar.filter(r=>r.proveedor!=='VELAZQUEZ').sort((a,b)=>b.qty-a.qty).slice(0,5);
+  const totVel = DATA.tapizar.filter(r=>r.proveedor==='VELAZQUEZ').reduce((a,r)=>a+(parseInt(r.qty)||0),0);
+  const totCyn = DATA.tapizar.filter(r=>r.proveedor!=='VELAZQUEZ').reduce((a,r)=>a+(parseInt(r.qty)||0),0);
+
+  // Telas por familia
+  const telaFamilias = {};
+  DATA.telas.forEach(r=>{ if(!telaFamilias[r.tela]) telaFamilias[r.tela]=0; const c=(parseInt(r.cerrados)||0)+(parseInt(r.abiertos)||0); if(c>0) telaFamilias[r.tela]+=c; });
+
+  const alertasHTML = [
+    espAlertasLista.length ? `<div class="rpt-alerta rpt-alerta-danger"><span class="rpt-alerta-icon">▲</span><span><strong>Espumas bajo mínimo (${espAlertasLista.length}):</strong> ${espAlertasLista.map(r=>`${r.desc} (${r.cant}/${r.minimo})`).join(' · ')}. Pedido urgente requerido.</span></div>` : '',
+    telasSinRep.length ? `<div class="rpt-alerta"><span class="rpt-alerta-icon">◆</span><span><strong>Telas sin reposición:</strong> ${telasSinRep.join(', ')}. Revisar alternativas antes de comprometer nuevos pedidos.</span></div>` : '',
+    telasPoco.length ? `<div class="rpt-alerta"><span class="rpt-alerta-icon">◆</span><span><strong>Telas con stock bajo:</strong> ${telasPoco.map(r=>r.tela+' '+r.color).join(', ')}.</span></div>` : '',
+  ].filter(Boolean).join('');
+
+  const urgentesHTML = [...muebleUrgentes, ...sillonesUrgentes].slice(0,4).map(r=>
+    `<li><span class="rpt-item-desc">${r.desc||r.notas}</span><span class="rpt-item-val" style="color:#A32D2D">${r.notas||''}</span></li>`
+  ).join('') || '<li><span class="rpt-item-desc" style="color:#888">Sin urgencias registradas</span></li>';
+
+  const espChips = DATA.espumas.filter(r=>r.molde&&r.molde!=='-').slice(0,8).map(r=>{
+    const low = r.minimo&&r.minimo!=='-'&&!isNaN(parseInt(r.cant))&&parseInt(r.cant)<parseInt(r.minimo);
+    return `<div class="rpt-esp-item"><span>${r.desc.replace('ASIENTO ','A.').replace('RESPALDO ','R.')}</span><span class="rpt-esp-val${low?' low':''}">${r.cant}${low?' ▲':''}</span></div>`;
+  }).join('');
+
+  const telaChipsHTML = Object.entries(telaFamilias).map(([t,c])=>{
+    const sinRep = telasSinRep.includes(t);
+    const cls = sinRep ? 'danger' : c>2 ? 'ok' : 'warn';
+    return `<span class="rpt-chip ${cls}">${t} · ${c} rol.</span>`;
+  }).join('');
+
+  return `
+  <div style="padding-bottom:24px">
+    <div class="rpt-actions" style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:16px">
+      <button class="btn-report" onclick="window.print()">🖨️ Imprimir / Guardar PDF</button>
+    </div>
+    <div class="report-page" id="reportePrint">
+      <div class="rpt-header">
+        <div>
+          <h1>Informe de Estado de Planta</h1>
+          <p>Producción, stock y pedidos activos — Resumen ejecutivo</p>
+        </div>
+        <div class="rpt-header-right">
+          <div class="rpt-fecha">${fechaCap}</div>
+          <div class="rpt-cls">Uso interno</div>
+        </div>
+      </div>
+
+      <div class="rpt-kpi-grid">
+        <div class="rpt-kpi">
+          <div class="rpt-kpi-label">Pedidos activos</div>
+          <div class="rpt-kpi-val">${totalPedidos}</div>
+          <div class="rpt-kpi-sub">Muebles + sillones</div>
+        </div>
+        <div class="rpt-kpi">
+          <div class="rpt-kpi-label">En proceso</div>
+          <div class="rpt-kpi-val warn">${enProceso}</div>
+          <div class="rpt-kpi-sub">Lustre, tapizado, corte</div>
+        </div>
+        <div class="rpt-kpi">
+          <div class="rpt-kpi-label">Listos / terminados</div>
+          <div class="rpt-kpi-val ok">${listos}</div>
+          <div class="rpt-kpi-sub">Para entregar</div>
+        </div>
+        <div class="rpt-kpi">
+          <div class="rpt-kpi-label">Alertas de stock</div>
+          <div class="rpt-kpi-val ${espAlertas>0?'danger':'ok'}">${espAlertas}</div>
+          <div class="rpt-kpi-sub">Espumas bajo mínimo</div>
+        </div>
+      </div>
+
+      ${alertasHTML ? `<div class="rpt-section"><div class="rpt-section-title">Alertas prioritarias</div>${alertasHTML}</div>` : ''}
+
+      <div class="rpt-section">
+        <div class="rpt-section-title">Estado por área</div>
+        <div class="rpt-row-grid">
+
+          <div class="rpt-card">
+            <div class="rpt-card-head"><span class="rpt-card-name">Muebles · Lustrado</span><span class="rpt-badge rpt-badge-warn">En proceso</span></div>
+            <div class="rpt-progress-row">
+              <div class="rpt-progress-label"><span><span class="rpt-dot rpt-dot-ok"></span>Listos para lustrar / terminados</span><span>${mListos} ítem(s)</span></div>
+              <div class="rpt-bar-bg"><div class="rpt-bar-fill rpt-bar-green" style="width:${mListosPct}%"></div></div>
+            </div>
+            <div class="rpt-progress-row">
+              <div class="rpt-progress-label"><span><span class="rpt-dot rpt-dot-warn"></span>Lustrando / última mano</span><span>${mEnProceso} ítem(s)</span></div>
+              <div class="rpt-bar-bg"><div class="rpt-bar-fill rpt-bar-amber" style="width:${mProcPct}%"></div></div>
+            </div>
+            <div style="margin-top:10px;font-size:11px;color:#888">Urgentes esta semana:</div>
+            <ul class="rpt-item-list" style="margin-top:6px">${urgentesHTML}</ul>
+          </div>
+
+          <div class="rpt-card">
+            <div class="rpt-card-head"><span class="rpt-card-name">Sillones · Tapizado</span><span class="rpt-badge rpt-badge-warn">En proceso</span></div>
+            <ul class="rpt-item-list">
+              ${DATA.sillones.map(r=>{
+                const cls = r.estado==='TERMINADO'||r.estado==='CORTADO' ? 'rpt-badge-ok' : r.estado==='TAPIZANDO' ? 'rpt-badge-warn' : r.estado==='FALTA CORTAR/COSER'||r.estado==='CORTAR' ? 'rpt-badge-danger' : 'rpt-badge-info';
+                return `<li><span class="rpt-item-desc">${r.desc.substring(0,48)}${r.desc.length>48?'…':''}</span><span class="rpt-badge ${cls}" style="font-size:10px;padding:1px 7px">${r.estado}</span></li>`;
+              }).join('')}
+            </ul>
+          </div>
+
+          <div class="rpt-card">
+            <div class="rpt-card-head"><span class="rpt-card-name">Sillas · Lijado</span><span class="rpt-badge rpt-badge-warn">Tanda activa</span></div>
+            <div class="rpt-progress-row">
+              <div class="rpt-progress-label"><span><span class="rpt-dot rpt-dot-ok"></span>Lijados / listos</span><span>${lijListos} uds.</span></div>
+              <div class="rpt-bar-bg"><div class="rpt-bar-fill rpt-bar-green" style="width:${lijListosPct}%"></div></div>
+            </div>
+            <div class="rpt-progress-row">
+              <div class="rpt-progress-label"><span><span class="rpt-dot rpt-dot-warn"></span>Sin empezar</span><span>${lijPend} uds.</span></div>
+              <div class="rpt-bar-bg"><div class="rpt-bar-fill rpt-bar-amber" style="width:${lijPendPct}%"></div></div>
+            </div>
+            <div style="margin-top:10px;font-size:11px;color:#888">Próximas entregas:</div>
+            <ul class="rpt-item-list" style="margin-top:6px">
+              ${DATA.lijado.filter(r=>r.notas&&r.notas.includes('/5')).slice(0,4).map(r=>`<li><span class="rpt-item-desc">${r.desc.substring(0,40)}</span><span class="rpt-item-val">${r.notas}</span></li>`).join('') || '<li><span class="rpt-item-desc" style="color:#888">—</span></li>'}
+            </ul>
+          </div>
+
+          <div class="rpt-card">
+            <div class="rpt-card-head"><span class="rpt-card-name">Stock · Espumas</span><span class="rpt-badge ${espAlertas>0?'rpt-badge-danger':'rpt-badge-ok'}">${espAlertas>0?espAlertas+' alertas':'OK'}</span></div>
+            <div class="rpt-esp-grid">${espChips}</div>
+            <div style="margin-top:8px;font-size:11px;color:#888">
+              Copo: ${DATA.espumas.find(r=>r.desc.includes('COPO'))?.cant||'—'} bol. · 
+              Vellón: ${DATA.espumas.find(r=>r.desc.includes('VELLON'))?.cant||'—'} bol. · 
+              Guata: ${DATA.espumas.find(r=>r.desc.includes('GUATA'))?.cant||'—'} rollos
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="rpt-section">
+        <div class="rpt-section-title">Stock de telas — disponibilidad por familia</div>
+        <div class="rpt-card"><div class="rpt-chips">${telaChipsHTML}</div></div>
+      </div>
+
+      <div class="rpt-section">
+        <div class="rpt-section-title">Esqueletos listos para tapizar</div>
+        <div class="rpt-row-grid">
+          <div class="rpt-card">
+            <div class="rpt-card-head"><span class="rpt-card-name">Velázquez</span><span style="font-size:11px;color:#888">${totVel} uds. total</span></div>
+            <ul class="rpt-item-list">
+              ${esquVelTop.map(r=>`<li><span class="rpt-item-desc">${r.desc} (${r.codigo})</span><span class="rpt-item-val">${r.qty}</span></li>`).join('')}
+            </ul>
+          </div>
+          <div class="rpt-card">
+            <div class="rpt-card-head"><span class="rpt-card-name">C y N · Didesi</span><span style="font-size:11px;color:#888">${totCyn} uds. total</span></div>
+            <ul class="rpt-item-list">
+              ${esquCynTop.map(r=>`<li><span class="rpt-item-desc">${r.desc} (${r.codigo})</span><span class="rpt-item-val">${r.qty}</span></li>`).join('')}
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="rpt-footer">
+        <span>Generado automáticamente desde el sistema de control de stock de fábrica</span>
+        <span>${fechaCorta}</span>
+      </div>
+    </div>
+  </div>`;
+}
+
+loadData();
+renderSection('muebles');
+</script>
+</body>
+</html>
